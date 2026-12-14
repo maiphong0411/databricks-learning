@@ -1,0 +1,11 @@
+{
+  "name": "databricks-learning",
+  "private": true,
+  "scripts": {
+    "serve": "python3 -m http.server 8000",
+    "test": "node tests/smoke.js"
+  },
+  "devDependencies": {
+    "playwright": "1.49.1"
+  }
+}

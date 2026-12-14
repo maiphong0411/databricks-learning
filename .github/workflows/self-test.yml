@@ -1,0 +1,22 @@
+# Self-test: opens every lesson step in a real browser, clicks every control,
+# fails on console errors, empty diagrams or sideways scroll on phones.
+# Runs every day, on every push/PR, and before each deploy.
+name: Self-test
+on:
+  schedule:
+    - cron: "17 1 * * *"   # daily, 01:17 UTC
+  push:
+    branches-ignore: [main]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: (python3 -m http.server 8000 &) && sleep 1 && npm test
