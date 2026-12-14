@@ -48,4 +48,4 @@ Business goals are in [STRATEGY.md](STRATEGY.md). Each criterion has a target an
 | B1 | Demand | 10 early-bird pre-orders within 4 weeks of opening them | Payment platform | Not started |
 | B2 | Reach | 5,000 learners a month by month 6 | Privacy-friendly visit counter | Not measured yet |
 | B3 | Revenue | $1,000 a month by month 6 | Payment platform | $0 |
-| B4 | Trademark safe | "Not affiliated with Databricks" notice on every page | Review | **Fail**: notice missing |
+| B4 | Trademark safe | "Not affiliated with Databricks" notice on every page | Review | **Pass**: in the footer |
