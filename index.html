@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Databricks from first principles</title>
-<meta name="claude:search" content="An interactive visual course that teaches Databricks from first principles, one animated step at a time. Learners move through lessons with Next and Previous, drag sliders and press buttons to see clusters, Spark shuffles and Delta Lake commits work. Dark sidebar course map with step dots, like an illustrated system design course.">
+<meta name="claude:search" content="An interactive visual course that teaches Databricks from first principles, one animated step at a time. Learners predict outcomes, drag sliders and step through animated diagrams of clusters, Spark shuffles, Delta Lake commits, pipelines and governance, with quizzes, review cards, a glossary, streaks and progress tracking. Dark sidebar course map with step dots, like an illustrated system design course.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
@@ -15,6 +15,7 @@
   <button id="menu" class="icon" aria-label="Open course map">&#9776;</button>
   <a class="brand" href="#home">Databricks <span>from first principles</span></a>
   <div id="crumb" class="crumb"></div>
+  <div id="pill" class="pill"></div>
 </header>
 <div class="shell">
   <nav id="side" class="side" aria-label="Course map"></nav>
@@ -29,7 +30,15 @@
   <p class="legal">Independent course, not affiliated with or endorsed by Databricks. Databricks is a trademark of Databricks, Inc.</p>
 </footer>
 <script src="js/course.js"></script>
+<script src="js/lessons/storage.js"></script>
+<script src="js/lessons/compute.js"></script>
+<script src="js/lessons/engineering.js"></script>
+<script src="js/lessons/governance.js"></script>
+<script src="js/lessons/ai.js"></script>
+<script src="js/lessons/production.js"></script>
+<script src="js/glossary.js"></script>
 <script src="js/diagrams.js"></script>
+<script src="js/scene.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

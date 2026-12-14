@@ -284,22 +284,98 @@ D.shuffle = (el, wide = true) => {
   el.querySelector("#sh-n").onclick = () => D.shuffle(el, false);
 };
 
+
+/* ---------- Parquet: rows vs columns ---------- */
+D.rowcol = (el, _, lay = "row", qy = "sum") => {
+  const cols = [["id", "blue"], ["name", "violet"], ["country", "green"], ["amount", "hot"]];
+  const rows = [[1, "Lan", "VN", 30], [2, "Tom", "US", 12], [3, "Mai", "VN", 45], [4, "Ana", "BR", 8], [5, "Ken", "JP", 21], [6, "Bao", "VN", 17]];
+  const need = qy === "sum" ? [3] : qy === "cnt" ? [2] : [0, 1, 2, 3];
+  const cells = lay === "row" ? rows.flatMap((r, ri) => r.map((v, ci) => [v, ci])) : cols.flatMap((_, ci) => rows.map(r => [r[ci], ci]));
+  // Row layout: values of one column are scattered, so the engine must read every block. Column layout: read only needed columns.
+  const read = ([, ci]) => lay === "row" || need.includes(ci);
+  const n = cells.filter(read).length;
+  el.innerHTML = `<div class="cap">The same 6-row table, as bytes on disk:</div>
+    <div class="strip">${cells.map((c, i) => `<i class="${read(c) ? "rd" : ""}" style="--c:var(--${cols[c[1]][1]});animation-delay:${i * 0.03}s">${c[0]}</i>`).join("")}</div>
+    <div class="legend">${cols.map(([c, k]) => `<span style="--c:var(--${k})">${c}</span>`).join("")}</div>
+    <div class="read"><div>Values read<strong style="color:var(--hot2)">${n} of 24</strong></div><div>Layout<strong style="font-size:18px">${lay === "row" ? "row by row (CSV)" : "column by column (Parquet)"}</strong></div></div>
+    <div class="ctrl"><button class="btn ${lay === "row" ? "pri" : ""}" data-l="row">Row file</button><button class="btn ${lay === "col" ? "pri" : ""}" data-l="col">Column file</button></div>
+    <div class="ctrl"><button class="btn ${qy === "sum" ? "pri" : ""}" data-q="sum">SUM(amount)</button><button class="btn ${qy === "cnt" ? "pri" : ""}" data-q="cnt">COUNT by country</button><button class="btn ${qy === "all" ? "pri" : ""}" data-q="all">SELECT *</button></div>`;
+  el.querySelectorAll("[data-l]").forEach(b => b.onclick = () => D.rowcol(el, _, b.dataset.l, qy));
+  el.querySelectorAll("[data-q]").forEach(b => b.onclick = () => D.rowcol(el, _, lay, b.dataset.q));
+};
+
+/* ---------- DBU cost calculator ---------- */
+D.dbu = el => {
+  const types = [["Small", 1], ["Medium", 2], ["Large", 4]];
+  el.innerHTML = `<div class="read"><div>DBUs / month<strong id="db-u"></strong></div><div>Bill / month<strong id="db-c" style="color:var(--hot2)"></strong></div></div>
+    <div class="bars" style="margin:14px 0" id="db-b"></div>
+    <div class="ctrl"><label class="rng">Workers <b id="db-nv"></b><input id="db-n" type="range" min="1" max="20" value="4"></label>
+    <label class="rng">Busy hours a day <b id="db-hv"></b><input id="db-h" type="range" min="1" max="24" value="3"></label></div>
+    <div class="ctrl"><label class="rng">Machine size <b id="db-tv"></b><input id="db-t" type="range" min="0" max="2" value="1"></label>
+    <label class="rng">Auto-terminate when idle <b id="db-av"></b><input id="db-a" type="range" min="0" max="1" value="1"></label></div>
+    <p class="cap">Illustrative: 1 DBU per hour per size step, $0.30 per DBU, 30 days, driver not counted. Real rates depend on cloud, plan and compute type, and classic compute adds the cloud's own machine bill.</p>`;
+  const v = id => +el.querySelector(id).value;
+  const draw = () => {
+    const n = v("#db-n"), h = v("#db-h"), [tn, rate] = types[v("#db-t")], auto = v("#db-a");
+    const billed = auto ? h : 24, dbu = n * rate * billed * 30, cost = dbu * 0.3, ideal = n * rate * h * 30 * 0.3;
+    el.querySelector("#db-nv").textContent = n; el.querySelector("#db-hv").textContent = h + " h";
+    el.querySelector("#db-tv").textContent = `${tn} (${rate} DBU/h)`; el.querySelector("#db-av").textContent = auto ? "on" : "off: runs 24 h";
+    el.querySelector("#db-u").textContent = Math.round(dbu).toLocaleString("en");
+    el.querySelector("#db-c").textContent = "$" + Math.round(cost).toLocaleString("en");
+    const mx = n * rate * 24 * 30 * 0.3;
+    el.querySelector("#db-b").innerHTML = [["Paying for work", ideal, "green"], ["Paying for idle", cost - ideal, "hot"]].map(([l, x, c]) =>
+      `<div class="brow"><span>${l}</span><div class="bar"><i style="width:${Math.max(0.5, x / mx * 100)}%;background:var(--${c})"></i></div><b>$${Math.round(x).toLocaleString("en")}</b></div>`).join("");
+  };
+  el.querySelectorAll("input").forEach(i => i.addEventListener("input", draw));
+  draw();
+};
+
+/* ---------- vectors: meaning as position ---------- */
+D.vectors = (el, _, at = -1) => {
+  const pts = [["dog", 90, 70, "green"], ["puppy", 120, 105, "green"], ["cat", 60, 120, "green"], ["kitten", 95, 150, "green"],
+    ["pizza", 480, 70, "yellow"], ["pho", 530, 120, "yellow"], ["noodles", 450, 130, "yellow"],
+    ["Spark", 300, 230, "blue"], ["Delta table", 380, 270, "blue"], ["cluster", 250, 280, "blue"]];
+  const qs = [["Which pet barks?", 105, 92], ["Vietnamese soup?", 500, 105], ["Where is big data processed?", 300, 265]];
+  let g = "", note = "Each dot is a piece of text turned into numbers (an embedding). Similar meanings land close together.";
+  pts.forEach(([w, x, y, c]) => { g += `<circle cx="${x}" cy="${y}" r="7" style="fill:var(--${c})"/><text x="${x + 11}" y="${y + 4}" class="tm" style="fill:var(--ink)">${w}</text>`; });
+  if (at >= 0) {
+    const [q, qx, qy] = qs[at];
+    const near = pts.map(p => [p, Math.hypot(p[1] - qx, p[2] - qy)]).sort((a, b) => a[1] - b[1]).slice(0, 3);
+    near.forEach(([p], i) => { g += `<line x1="${qx}" y1="${qy}" x2="${p[1]}" y2="${p[2]}" stroke="var(--hot)" stroke-width="2" stroke-dasharray="4 3" class="fade" style="animation-delay:${0.3 + i * 0.2}s"/>`; });
+    g += `<g class="pop"><circle cx="${qx}" cy="${qy}" r="9" style="fill:var(--hot)"/><text x="${qx}" y="${qy - 14}" text-anchor="middle" class="t" style="fill:var(--hot2)">“${q}”</text></g>`;
+    note = `Nearest 3: <b>${near.map(([p]) => p[0]).join(", ")}</b>. These are handed to the LLM as context.`;
+  }
+  el.innerHTML = `<svg viewBox="0 0 640 310" role="img"><text x="20" y="300" class="tm">meaning space (really ~1,000 dimensions, drawn as 2)</text>${g}</svg>
+    <p class="cap note">${note}</p>
+    <div class="ctrl phases">${qs.map(([q], i) => `<button class="btn ${i === at ? "pri" : ""}" data-i="${i}">Ask: ${q}</button>`).join("")}</div>`;
+  el.querySelectorAll("[data-i]").forEach(b => b.onclick = () => D.vectors(el, _, +b.dataset.i));
+};
+
 /* ---------- quiz ---------- */
+// Answers are shown in a stable shuffled order (seeded by the question text), so position gives nothing away.
+const order = (q, n) => {
+  let h = 0; for (const ch of q) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const a = [...Array(n).keys()];
+  for (let i = n - 1; i > 0; i--) { h = (h * 1103515245 + 12345) >>> 0; const j = h % (i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+};
 D.quiz = (el, id) => {
-  el.innerHTML = window.QUIZ[id].map((q, i) => `<div class="q" data-i="${i}"><p>${i + 1}. ${q.q}</p>` +
-    q.a.map((a, j) => `<button data-j="${j}">${a}</button>`).join("") + `<div class="why" hidden></div></div>`).join("") +
-    `<div class="read"><div>Score<strong id="qz-s">0 / ${window.QUIZ[id].length}</strong></div></div>`;
-  let score = 0;
+  const Q = window.QUIZ[id];
+  el.innerHTML = Q.map((q, i) => `<div class="q" data-i="${i}"><p>${i + 1}. ${q.q}</p>` +
+    order(q.q, q.a.length).map(j => `<button data-j="${j}">${q.a[j]}</button>`).join("") + `<div class="why" hidden></div></div>`).join("") +
+    `<div class="read"><div>Score<strong id="qz-s">0 / ${Q.length}</strong></div></div>`;
+  let score = 0, answered = 0;
   el.querySelectorAll(".q").forEach(box => {
-    const q = window.QUIZ[id][+box.dataset.i];
+    const q = Q[+box.dataset.i];
     box.querySelectorAll("button").forEach(b => b.onclick = () => {
       if (box.dataset.done) return; box.dataset.done = 1;
       const j = +b.dataset.j;
       b.classList.add(j === q.c ? "ok" : "no");
-      box.querySelectorAll("button")[q.c].classList.add("ok");
+      box.querySelector(`button[data-j="${q.c}"]`).classList.add("ok");
       if (j === q.c) score++;
       const w = box.querySelector(".why"); w.hidden = false; w.textContent = q.w;
-      el.querySelector("#qz-s").textContent = `${score} / ${window.QUIZ[id].length}`;
+      el.querySelector("#qz-s").textContent = `${score} / ${Q.length}`;
+      if (++answered === Q.length) window.onQuizDone?.(id, score, Q.length);
     });
   });
 };
