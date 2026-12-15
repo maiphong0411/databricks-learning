@@ -16,19 +16,19 @@ Business goals are in [STRATEGY.md](STRATEGY.md). Each criterion has a target an
 
 | # | Criterion | Target | How we check | Now |
 |---|---|---|---|---|
-| C1 | No undefined jargon | Every new term is explained the first time it appears | Beginner review checklist | **Fail**: 14 terms undefined (see report) |
-| C2 | Short steps | ≤ 100 words of text per step | Word-count script | **Pass**: max 95 |
-| C3 | Picture-first | Every step has one interactive or animated picture, visible without scrolling on a phone | Screenshots at 390 px | **Fail on phone**: picture comes after the text |
+| C1 | No undefined jargon | Every new term is explained the first time it appears | Beginner review checklist | **Pass**: 82-term glossary, auto-linked on first use in every step |
+| C2 | Short steps | ≤ 100 words of text per step | Word-count script | **Pass**: max 95 across 98 steps |
+| C3 | Picture-first | Every step has one interactive or animated picture, visible without scrolling on a phone | Screenshots at 390 px | **Pass**: picture first on phones |
 | C4 | One idea per step | One first principle, one takeaway per step | Review | **Pass** |
-| C5 | Fair quizzes | Correct answers in varied positions, each with an explanation | Review | **Fail**: answers sit in positions 1, 2, 3 in order |
+| C5 | Fair quizzes | Correct answers in varied positions, each with an explanation | Review | **Pass**: answers shuffled per question |
 
 ## 3. Site works for everyone
 
 | # | Criterion | Target | How we check | Now |
 |---|---|---|---|---|
-| E1 | No errors | 0 console errors, every control works | Daily self-test | **Pass**: 13/13 steps |
+| E1 | No errors | 0 console errors, every control works | Daily self-test | **Pass**: 98/98 steps, plus diagram layout checks |
 | E2 | Daily test stays green | ≥ 95% of days green; a red day is fixed within 1 day | Self-test workflow history | Waiting for the first scheduled run (needs `main` as default branch) |
-| E3 | Small and fast | Total page weight < 300 KB | `du` on site files | **Pass**: 47 KB |
+| E3 | Small and fast | Total page weight < 300 KB | `du` on site files | **Pass**: 186 KB for all 25 lessons |
 | E4 | Phone friendly | No sideways scroll at 360 px | Self-test | **Pass** |
 | E5 | Accessible | Keyboard navigation, focus visible, motion off when reduced-motion is set | Review | **Pass** (arrow keys, focus rings, reduced-motion) |
 | E6 | Safe deploys | `main` deploys only after the self-test passes | Pages source = GitHub Actions | **Fail**: Pages publishes straight from the branch, skipping the test |
@@ -37,7 +37,7 @@ Business goals are in [STRATEGY.md](STRATEGY.md). Each criterion has a target an
 
 | # | Criterion | Target | Now |
 |---|---|---|---|
-| D1 | Pace | 1 lesson per working day → 25 lessons in ~5 weeks | 2 of 25 live |
+| D1 | Pace | 1 lesson per working day → 25 lessons in ~5 weeks | **Pass**: 25 of 25 live |
 | D2 | Cost | $0 per month (GitHub Pages + Actions on a public repo) | **Pass**: $0 |
 | D3 | Review | Every change goes through a PR you review | **Pass** |
 

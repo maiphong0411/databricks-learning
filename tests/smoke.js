@@ -21,11 +21,27 @@ const base = process.argv[2] || "http://localhost:8000";
     await page.waitForTimeout(150);
     const size = await page.$eval("#stage", el => el.innerHTML.length);
     if (size < 200) { fails++; console.log(`FAIL ${s}: stage empty`); continue; }
-    // Click every button inside the stage (first of each, re-querying because diagrams re-render)
+    // Click every button inside the stage (re-querying because diagrams re-render),
+    // and after each click check the diagram's layout: nothing off-canvas, no overlapping boxes.
     const n = await page.$$eval("#stage button", b => b.length);
-    for (let i = 0; i < Math.min(n, 6); i++) {
-      const b = (await page.$$("#stage button"))[i];
-      if (b) await b.click().catch(() => {});
+    for (let i = -1; i < Math.min(n, 9); i++) {
+      if (i >= 0) { const b = (await page.$$("#stage button"))[i]; if (b) await b.click().catch(() => {}); await page.waitForTimeout(80); }
+      const bad = await page.evaluate(() => {
+        const svg = document.querySelector("#stage svg"); if (!svg || !svg.viewBox.baseVal) return [];
+        const W = svg.viewBox.baseVal.width, H = svg.viewBox.baseVal.height, out = [];
+        for (const el of svg.querySelectorAll("text,rect,ellipse,path,line")) {
+          const b = el.getBBox(); if (!b.width) continue;
+          if (b.x < -6 || b.x + b.width > W + 6 || b.y + b.height > H + 6 || b.y < -6) out.push(`off-canvas: ${(el.textContent || el.tagName).slice(0, 30)}`);
+        }
+        const boxes = [...svg.querySelectorAll("g[data-n]")].map(g => [g, g.getBBox()]);
+        for (let a = 0; a < boxes.length; a++) for (let c = a + 1; c < boxes.length; c++) {
+          const A = boxes[a][1], B = boxes[c][1];
+          const ox = Math.min(A.x + A.width, B.x + B.width) - Math.max(A.x, B.x), oy = Math.min(A.y + A.height, B.y + B.height) - Math.max(A.y, B.y);
+          if (ox > 2 && oy > 2) out.push(`overlap: "${boxes[a][0].textContent.trim().slice(0, 24)}" & "${boxes[c][0].textContent.trim().slice(0, 24)}"`);
+        }
+        return out;
+      });
+      for (const m of new Set(bad)) { fails++; console.log(`FAIL ${s}${i >= 0 ? " phase " + (i + 1) : ""}: ${m}`); }
     }
     for (const r of await page.$$("#stage input[type=range]")) await r.fill("1").catch(() => {});
     console.log(`ok   ${s} (${n} buttons)`);

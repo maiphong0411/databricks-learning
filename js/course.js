@@ -12,7 +12,8 @@ window.COURSE = [
           fp: "Time = data size ÷ read speed. You can't make one disk much faster, so the only lever left is <i>more disks reading at once</i>.",
           k: "Big data is a time problem before it is a storage problem." },
         { t: "Split the work", d: "split",
-          p: ["If one machine needs 14 hours, 100 machines each reading 1/100th of the file need about 8 minutes.",
+          q: ["One machine needs 14 hours. How long with 8 machines, each reading 1/8 of the file?", ["About 14 hours, the file is the same size", "About 1.7 hours", "About 8 minutes"], 1, "14 ÷ 8 ≈ 1.7. Each machine reads only its slice, at the same time as the others."],
+          p: ["If one machine needs 14 hours, 8 machines each reading 1/8 of the file need about 1.7 hours. 100 machines would need about 8 minutes.",
               "So we cut the file into <b>partitions</b> and hand one to each worker. Each worker reads only its slice, in parallel."],
           fp: "Work that can be divided into independent pieces finishes in (total ÷ workers) time.",
           k: "A partition is just a slice of data that one worker can handle alone." },
@@ -27,6 +28,7 @@ window.COURSE = [
           fp: "Pay for storage all the time (cheap), pay for compute only while it runs (expensive).",
           k: "Storage is permanent, compute is temporary. This is the cost model of the whole platform." },
         { t: "Plain files break under pressure", d: "brokenLake",
+          q: ["A job writes 4 files and crashes after 2. A report reads the folder. What does it get?", ["An error message", "Half the data, with no warning", "The old data from before the job"], 1, "The folder just lists whatever files exist. Nothing marks the write as unfinished."],
           p: ["A folder of files in object storage is a <b>data lake</b>. It is cheap and huge, but it has no rules.",
               "If a job writes 4 files and crashes after 2, readers see half a table. Two writers at once can overwrite each other. Press the button."],
           fp: "A folder listing is not a promise. Without a single source of truth, readers can't tell finished data from half-written data.",
@@ -44,7 +46,7 @@ window.COURSE = [
         { t: "So what is Databricks?", d: "platform",
           p: ["Databricks is a managed platform that stacks these ideas for you: your cloud storage at the bottom, Delta Lake for reliable tables, Spark and Photon to compute, <b>Unity Catalog</b> to govern who sees what, and a workspace with notebooks, SQL, jobs and ML on top.",
               "You bring data and questions; it starts and stops the machines."],
-          fp: "Every layer exists to solve one problem from the earlier steps: time, coordination, cost, reliability, access.",
+          fp: "Every layer exists to solve one problem from the earlier steps: cost (cheap storage), reliability (the log), time (parallel compute), access (who sees what) and people (one place to work).",
           k: "Each layer = one problem solved." },
         { t: "Check yourself", d: "quiz", quiz: "why",
           p: ["Three quick questions. Answer from first principles, not memory."],
@@ -57,11 +59,13 @@ window.COURSE = [
           fp: "Parallelism = min(partitions, cores). Too few partitions leave cores idle; too many add overhead.",
           k: "Aim for partitions of roughly 100–200 MB, a few per core." },
         { t: "Lazy: plan first, run later", d: "lazy",
+          q: ["You write df.filter(...).select(...) and press run. How much data does Spark read?", ["None yet", "Only the filtered rows", "The whole table"], 0, "filter and select only add to the plan. Spark waits for an action like count()."],
           p: ["<code>filter</code>, <code>select</code>, <code>join</code> are <b>transformations</b>: Spark only writes them into a plan.",
               "Nothing runs until an <b>action</b> such as <code>count()</code>, <code>show()</code> or <code>write</code>. Then the optimizer sees the whole plan and can reorder it, for example filtering before reading unneeded columns."],
           fp: "If you see the whole recipe before cooking, you can skip steps nobody asked for.",
           k: "Transformations build a plan. Actions run it." },
         { t: "The shuffle: the expensive move", d: "shuffle",
+          q: ["You count sales per country. Rows for Vietnam sit on all 3 machines. What must happen first?", ["Each machine counts its own rows, done", "Rows for the same country move to one machine", "Spark reads the table again"], 1, "To count a country as one group, its rows must meet on one machine. Moving them is the shuffle."],
           p: ["Some operations need rows that share a key on the same machine: <code>groupBy</code>, <code>join</code>, <code>orderBy</code>.",
               "So every executor sends rows across the network to the executor that owns each key. This is a <b>shuffle</b>, and it is usually the slowest part of a job."],
           fp: "Network is ~100× slower than memory. Any step that moves every row over the network dominates the runtime.",
@@ -75,8 +79,8 @@ window.COURSE = [
   { name: "Lakehouse storage", blurb: "How tables are really stored and kept correct.",
     lessons: [
       { id: "parquet", title: "Rows vs columns: Parquet" },
-      { id: "delta", title: "Delta log, commits and conflicts" },
-      { id: "timetravel", title: "Time travel, MERGE and CDC" },
+      { id: "delta", title: "Delta log: commits and conflicts" },
+      { id: "merge", title: "Time travel, MERGE and change feeds" },
       { id: "layout", title: "File layout: OPTIMIZE and liquid clustering" } ] },
   { name: "Compute", blurb: "Where your code runs and what it costs.",
     lessons: [
@@ -88,25 +92,25 @@ window.COURSE = [
     lessons: [
       { id: "medallion", title: "Medallion: bronze, silver, gold" },
       { id: "autoloader", title: "Auto Loader: ingest new files only" },
-      { id: "streaming", title: "Structured Streaming as a growing table" },
-      { id: "pipelines", title: "Declarative pipelines" },
-      { id: "jobs", title: "Jobs and orchestration" } ] },
+      { id: "streaming", title: "Structured Streaming: a table that grows" },
+      { id: "pipelines", title: "Lakeflow Declarative Pipelines" },
+      { id: "jobs", title: "Lakeflow Jobs: orchestration" } ] },
   { name: "Governance", blurb: "Who can see what, and where data came from.",
     lessons: [
       { id: "uc", title: "Unity Catalog: catalog.schema.table" },
       { id: "grants", title: "Permissions, lineage and audit" },
-      { id: "volumes", title: "Volumes and external locations" } ] },
+      { id: "volumes", title: "Files, volumes and external locations" } ] },
   { name: "Analytics and AI", blurb: "Answering questions and serving models.",
     lessons: [
       { id: "dbsql", title: "Databricks SQL and dashboards" },
       { id: "mlflow", title: "MLflow: track, register, deploy" },
       { id: "vector", title: "Vector search and RAG" },
-      { id: "serving", title: "Model serving" } ] },
+      { id: "serving", title: "Model Serving" } ] },
   { name: "Production", blurb: "Ship, tune and own it.",
     lessons: [
-      { id: "bundles", title: "CI/CD with Asset Bundles" },
+      { id: "bundles", title: "CI/CD with Declarative Automation Bundles" },
       { id: "tuning", title: "Tuning: skew, spill and AQE" },
-      { id: "capstone", title: "Capstone: build a lakehouse end to end" } ] },
+      { id: "capstone", title: "Capstone: a lakehouse end to end" } ] },
 ];
 
 window.QUIZ = {
@@ -130,4 +134,12 @@ window.QUIZ = {
       a: ["filter(amount > 10)", "groupBy(country).count()", "select(name)"], c: 1,
       w: "Grouping needs all rows of a key on one machine, so rows move across the network." },
   ],
+};
+
+// Lesson files call LESSON(id, steps, quiz). A "Check yourself" quiz step is added automatically.
+window.LESSON = (id, steps, quiz) => {
+  const l = window.COURSE.flatMap(m => m.lessons).find(x => x.id === id);
+  if (!l) throw new Error("Unknown lesson " + id);
+  l.steps = [...steps, { t: "Check yourself", d: "quiz", quiz: id, p: ["Three quick questions. Answer from first principles, not memory."], k: "Got one wrong? Jump back with the step bar below." }];
+  window.QUIZ[id] = quiz;
 };
