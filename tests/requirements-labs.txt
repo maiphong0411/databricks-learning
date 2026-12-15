@@ -1,0 +1,7 @@
+pyspark==4.0.1
+delta-spark==4.0.0
+numpy
+pandas
+scikit-learn
+mlflow-skinny
+skops
