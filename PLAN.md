@@ -80,6 +80,7 @@ Status: all 25 lessons live, 98 interactive steps. "Signature animation" = the o
 |---|---|
 | 1 (done) | Site shell, router, design, 2 lessons / 13 steps, daily self-test, Pages deploy |
 | 2 (done) | All 25 lessons, scene engine, glossary, predict-first, streaks/goals/review cards, layout self-test |
+| 2.5 (done) | 7 hands-on labs (one per module) for Databricks Free Edition, tested daily on Spark + Delta |
 | 3 | Beginner testing with 5 real people per module (criterion L1), fix what confuses them |
 | 4 | Exam Pro validation (see docs/STRATEGY.md) |
 
@@ -91,6 +92,7 @@ Content was checked against current docs; see [docs/SOURCES.md](docs/SOURCES.md)
 - `js/course.js` = course map + lessons 1–2. `js/lessons/*.js` = one file per module; each calls `LESSON(id, steps, quiz)`.
 - `js/scene.js` = data-driven diagrams (boxes, arrows, moving dots, click-through phases) and bar charts, so a new step needs no drawing code.
 - `js/diagrams.js` = hand-built interactive diagrams (sliders, calculators). `js/glossary.js` = plain-word definitions, auto-linked on first use.
+- `labs/` = one Databricks source notebook per module (Free Edition, serverless). Cells that need Unity Catalog are marked `LAB: databricks-only`; `tests/labs.py` runs the rest on Spark + Delta Lake every day.
 - `tests/smoke.js` = opens every step in Chromium, clicks every control and phase, checks no diagram element is off-canvas or overlapping, checks phone width; fails on any console error. Runs daily via `.github/workflows/self-test.yml` and blocks deploys.
 
 ## Ideas backlog

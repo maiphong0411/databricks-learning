@@ -4,6 +4,7 @@
 window.COURSE = [
   {
     name: "Foundations", blurb: "Why this platform exists at all, and the engine underneath it.",
+    lab: { file: "01-foundations-spark.py", title: "Spark in your hands", mins: 15, what: "Watch lazy plans, partitions and shuffles happen." },
     lessons: [
       { id: "why", title: "Why Databricks exists", steps: [
         { t: "One computer hits a wall", d: "oneMachine",
@@ -77,18 +78,21 @@ window.COURSE = [
     ]
   },
   { name: "Lakehouse storage", blurb: "How tables are really stored and kept correct.",
+    lab: { file: "02-storage-delta.py", title: "Delta Lake by hand", mins: 20, what: "Commits, time travel, MERGE, change feed, OPTIMIZE." },
     lessons: [
       { id: "parquet", title: "Rows vs columns: Parquet" },
       { id: "delta", title: "Delta log: commits and conflicts" },
       { id: "merge", title: "Time travel, MERGE and change feeds" },
       { id: "layout", title: "File layout: OPTIMIZE and liquid clustering" } ] },
   { name: "Compute", blurb: "Where your code runs and what it costs.",
+    lab: { file: "03-compute-cost.py", title: "Time is money", mins: 15, what: "Measure scaling, see file skipping, turn seconds into DBUs." },
     lessons: [
       { id: "clusters", title: "Clusters and autoscaling" },
       { id: "photon", title: "Photon and SQL warehouses" },
       { id: "serverless", title: "Serverless compute" },
       { id: "dbu", title: "The cost model: DBUs" } ] },
   { name: "Data engineering", blurb: "Moving raw data to trusted tables, continuously.",
+    lab: { file: "04-engineering-medallion.py", title: "Bronze, silver, gold with Auto Loader", mins: 25, what: "Ingest only new files, clean, aggregate, schedule." },
     lessons: [
       { id: "medallion", title: "Medallion: bronze, silver, gold" },
       { id: "autoloader", title: "Auto Loader: ingest new files only" },
@@ -96,17 +100,20 @@ window.COURSE = [
       { id: "pipelines", title: "Lakeflow Declarative Pipelines" },
       { id: "jobs", title: "Lakeflow Jobs: orchestration" } ] },
   { name: "Governance", blurb: "Who can see what, and where data came from.",
+    lab: { file: "05-governance-unity-catalog.py", title: "Unity Catalog hands-on", mins: 20, what: "Grants, column masks, row filters, volumes, lineage." },
     lessons: [
       { id: "uc", title: "Unity Catalog: catalog.schema.table" },
       { id: "grants", title: "Permissions, lineage and audit" },
       { id: "volumes", title: "Files, volumes and external locations" } ] },
   { name: "Analytics and AI", blurb: "Answering questions and serving models.",
+    lab: { file: "06-analytics-ai.py", title: "SQL, MLflow and retrieval", mins: 25, what: "Window functions, tracked models, RAG retrieval from scratch." },
     lessons: [
       { id: "dbsql", title: "Databricks SQL and dashboards" },
       { id: "mlflow", title: "MLflow: track, register, deploy" },
       { id: "vector", title: "Vector search and RAG" },
       { id: "serving", title: "Model Serving" } ] },
   { name: "Production", blurb: "Ship, tune and own it.",
+    lab: { file: "07-production-capstone.py", title: "Tune it, ship it, prove it", mins: 30, what: "Fix skew, read AQE, write a bundle, pass the capstone checks." },
     lessons: [
       { id: "bundles", title: "CI/CD with Declarative Automation Bundles" },
       { id: "tuning", title: "Tuning: skew, spill and AQE" },

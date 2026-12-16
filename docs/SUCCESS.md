@@ -21,17 +21,18 @@ Business goals are in [STRATEGY.md](STRATEGY.md). Each criterion has a target an
 | C3 | Picture-first | Every step has one interactive or animated picture, visible without scrolling on a phone | Screenshots at 390 px | **Pass**: picture first on phones |
 | C4 | One idea per step | One first principle, one takeaway per step | Review | **Pass** |
 | C5 | Fair quizzes | Correct answers in varied positions, each with an explanation | Review | **Pass**: answers shuffled per question |
+| C6 | Learn by doing | Every module has a hands-on lab that runs on Databricks Free Edition and ends in a self-check | `tests/labs.py` runs every lab on Spark + Delta daily | **Pass** locally: 7 of 7 labs. Cells needing Unity Catalog (14) are not yet run on a real workspace |
 
 ## 3. Site works for everyone
 
 | # | Criterion | Target | How we check | Now |
 |---|---|---|---|---|
 | E1 | No errors | 0 console errors, every control works | Daily self-test | **Pass**: 98/98 steps, plus diagram layout checks |
-| E2 | Daily test stays green | ≥ 95% of days green; a red day is fixed within 1 day | Self-test workflow history | Waiting for the first scheduled run (needs `main` as default branch) |
+| E2 | Daily test stays green | ≥ 95% of days green; a red day is fixed within 1 day | Self-test workflow history | Waiting for the first scheduled run (none yet as of 15 Dec) |
 | E3 | Small and fast | Total page weight < 300 KB | `du` on site files | **Pass**: 186 KB for all 25 lessons |
 | E4 | Phone friendly | No sideways scroll at 360 px | Self-test | **Pass** |
 | E5 | Accessible | Keyboard navigation, focus visible, motion off when reduced-motion is set | Review | **Pass** (arrow keys, focus rings, reduced-motion) |
-| E6 | Safe deploys | `main` deploys only after the self-test passes | Pages source = GitHub Actions | **Fail**: Pages publishes straight from the branch, skipping the test |
+| E6 | Safe deploys | `main` deploys only after the self-test passes | Pages source = GitHub Actions | **Pass**: 15 Dec deploy ran test → deploy |
 
 ## 4. Delivery
 

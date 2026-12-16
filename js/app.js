@@ -13,7 +13,7 @@ const esc = t => String(t ?? "").replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": 
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
 const seen = load("dbx-seen", {});                       // lessonId -> furthest step reached (1-based)
 const st = load("dbx-state", {});                        // { last, days[], today:{d,keys[]}, quiz:{id:score}, pred:{} }
-st.days ||= []; st.quiz ||= {}; st.pred ||= {};
+st.days ||= []; st.quiz ||= {}; st.pred ||= {}; st.labs ||= {};
 const save = () => { try { localStorage.setItem("dbx-seen", JSON.stringify(seen)); localStorage.setItem("dbx-state", JSON.stringify(st)); } catch (e) {} };
 const today = () => new Date().toLocaleDateString("en-CA");          // local YYYY-MM-DD
 const dayNum = d => Math.round(new Date(d + "T12:00").getTime() / 864e5);
@@ -80,6 +80,7 @@ const parse = () => {
 const drawSide = (r, page) => {
   side.innerHTML = `<a href="#home" class="${!r && page === "home" ? "on" : ""}"><span class="dot" style="border-color:var(--ink)"></span>Home</a>
     <a href="#review" class="${page === "review" ? "on" : ""}"><span class="dot" style="border-color:var(--violet)"></span>Review cards</a>
+    <a href="#labs" class="${page === "labs" ? "on" : ""}"><span class="dot" style="border-color:var(--green)"></span>Practice labs</a>
     <a href="#glossary" class="${page === "glossary" ? "on" : ""}"><span class="dot" style="border-color:var(--blue)"></span>Glossary</a>` +
     COURSE.map(m => `<h4>${m.name}</h4>` + m.lessons.map(l => {
       const n = l.steps?.length, s = Math.min(seen[l.id] || 0, n || 0);
@@ -119,7 +120,7 @@ const home = () => {
       return `<div class="mod"><h3>${m.name}${n && d >= n ? ' <span class="tag ok">done</span>' : ""}</h3><p>${m.blurb}</p>
         <div class="bar thin"><i style="width:${n ? d / n * 100 : 0}%"></i></div><ol>` +
         m.lessons.map(l => l.steps ? `<li><a href="#${l.id}-1">${l.title}</a> <span>· ${l.steps.length} steps${st.quiz[l.id] != null ? " · quiz " + st.quiz[l.id] + "/" + (QUIZ[l.id]?.length || 3) : ""}</span></li>` : `<li>${l.title}<span class="tag">soon</span></li>`).join("") +
-        `</ol></div>`; }).join("")}</div>`;
+        `</ol>${m.lab ? `<p class="labln">Lab: <a href="#labs">${m.lab.title}</a> · ${m.lab.mins} min${st.labs[m.lab.file] ? ' <span class="tag ok">downloaded</span>' : ""}</p>` : ""}</div>`; }).join("")}</div>`;
   stage = $("#stage");
   DIAGRAMS.platform(stage);
 };
@@ -160,6 +161,38 @@ const lesson = ({ l, i }) => {
   }
   stage = $("#stage");
   DIAGRAMS[s.d](stage, s.s ?? s.quiz);
+};
+
+const labs = () => {
+  crumb.textContent = "Practice labs";
+  const repo = "https://github.com/maiphong0411/databricks-learning/blob/main/labs/";
+  const all = COURSE.filter(m => m.lab);
+  main.innerHTML = `<div class="page">
+    <div class="kicker">Hands-on</div><h1>Practice labs</h1>
+    <p class="lead">The lessons show how Databricks works. The labs let you <b>do it</b>: one notebook per module, real code, on <a href="https://www.databricks.com/learn/free-edition" target="_blank" rel="noopener">Databricks Free Edition</a> (free, no credit card).</p>
+    <ol class="howto">
+      <li><b>Sign up</b> for Free Edition and open your workspace.</li>
+      <li><b>Download</b> a lab below (a <code>.py</code> notebook file).</li>
+      <li>In Databricks: <b>Workspace → Import → File</b>, drop the file in. Or choose <b>URL</b> and paste the lab's link.</li>
+      <li>Connect to <b>Serverless</b>, then run cells with <b>Shift+Enter</b>. Guess every <i>Predict</i> before you run it.</li>
+      <li>Each lab ends with a <b>✅ check</b> cell. When it prints <i>Passed</i>, you've done it.</li>
+    </ol>
+    <p class="cap">Labs write only to <code>workspace.dbx_labs</code>. Each uses a few minutes of Free Edition's daily compute. Every lab is tested on Spark and Delta Lake each day; cells that need Unity Catalog are tested on Databricks only.</p>
+    <div class="labs">${all.map((m, i) => `<div class="lab">
+      <div class="labn">${i + 1}</div>
+      <div><h3>${esc(m.lab.title)}${st.labs[m.lab.file] ? ' <span class="tag ok">downloaded</span>' : ""}</h3>
+        <p class="cap">${esc(m.name)} · ${m.lab.mins} min</p><p>${esc(m.lab.what)}</p>
+        <div class="ctrl">
+          <a class="btn pri lnk" href="labs/${m.lab.file}" download data-lab="${m.lab.file}">Download</a>
+          <button class="btn" data-copy="${m.lab.file}">Copy link</button>
+          <a class="btn lnk" href="${repo}${m.lab.file}" target="_blank" rel="noopener">View code</a>
+        </div></div></div>`).join("")}</div></div>`;
+  main.querySelectorAll("[data-lab]").forEach(a => a.onclick = () => { st.labs[a.dataset.lab] = today(); save(); toast("<b>Lab downloaded.</b> Import it in Databricks: Workspace → Import."); });
+  main.querySelectorAll("[data-copy]").forEach(b => b.onclick = async () => {
+    const url = new URL("labs/" + b.dataset.copy, location.href).href.split("#")[0];
+    try { await navigator.clipboard.writeText(url); toast("Link copied. Paste it in <b>Import → URL</b>."); }
+    catch (e) { prompt("Copy this link:", url); }
+  });
 };
 
 const review = () => {
@@ -204,9 +237,12 @@ window.onQuizDone = (id, score, of) => {
   const first = st.quiz[id] == null;
   st.quiz[id] = Math.max(st.quiz[id] ?? 0, score); save();
   const l = live.find(x => x.id === id), nextL = live[live.indexOf(l) + 1];
+  const mod = COURSE.find(m => m.lessons.some(x => x.id === id));
+  const modEnd = mod?.lab && mod.lessons.filter(x => x.steps).at(-1)?.id === id ? mod : null;
   const box = document.createElement("div"); box.className = "done-box";
   box.innerHTML = `<h3>Lesson complete</h3><p>${score} of ${of} right${first ? ` · +${score * 10} points` : ""} · ${streak()}-day streak</p>
-    <div class="ctrl">${nextL ? link(`#${nextL.id}-1`, `Next: ${esc(nextL.title)} →`, 1) : link("#home", "Back to course map", 1)}${link("#review", "Review cards")}</div>`;
+    ${modEnd ? `<p>You finished <b>${esc(modEnd.name)}</b>. Now try it for real on Databricks Free Edition.</p>` : ""}
+    <div class="ctrl">${modEnd ? link("#labs", `Practice: ${esc(modEnd.lab.title)} →`, 1) : ""}${nextL ? link(`#${nextL.id}-1`, `Next: ${esc(nextL.title)} →`, !modEnd) : link("#home", "Back to course map", !modEnd)}${link("#review", "Review cards")}</div>`;
   stage?.append(box);
   box.scrollIntoView({ behavior: "smooth", block: "nearest" });
   pill();
@@ -215,8 +251,8 @@ window.onQuizDone = (id, score, of) => {
 const route = () => {
   stopStage();
   const r = parse(), h = location.hash.slice(1);
-  const page = r ? "lesson" : h === "review" ? "review" : h === "glossary" ? "glossary" : "home";
-  if (r) lesson(r); else if (page === "review") review(); else if (page === "glossary") glossary(); else home();
+  const page = r ? "lesson" : ["review", "glossary", "labs"].includes(h) ? h : "home";
+  if (r) lesson(r); else if (page === "review") review(); else if (page === "glossary") glossary(); else if (page === "labs") labs(); else home();
   drawSide(r, page);
   pill();
   side.classList.remove("open");

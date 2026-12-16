@@ -47,8 +47,20 @@ const base = process.argv[2] || "http://localhost:8000";
     console.log(`ok   ${s} (${n} buttons)`);
   }
   // Phone width: no sideways scroll
+  // Labs page: one card per module, every download link serves a real notebook
+  await page.goto(`${base}/#labs`);
+  const files = await page.$$eval("[data-lab]", as => as.map(a => a.getAttribute("href")));
+  const mods = await page.evaluate(() => COURSE.length);
+  if (files.length !== mods) { fails++; console.log(`FAIL labs: ${files.length} labs for ${mods} modules`); }
+  for (const f of files) {
+    const res = await page.request.get(`${base}/${f}`);
+    const body = res.ok() ? await res.text() : "";
+    if (!body.startsWith("# Databricks notebook source")) { fails++; console.log(`FAIL labs: ${f} not served as a notebook (${res.status()})`); }
+  }
+  console.log(`ok   labs (${files.length} notebooks)`);
+
   await page.setViewportSize({ width: 390, height: 800 });
-  for (const s of ["home", steps[0], steps[5]]) {
+  for (const s of ["home", "labs", steps[0], steps[5]]) {
     await page.goto(`${base}/#${s}`);
     const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     if (over > 1) { fails++; console.log(`FAIL ${s}: page ${over}px wider than phone`); }

@@ -1,5 +1,6 @@
 # Self-test: opens every lesson step in a real browser, clicks every control,
 # fails on console errors, empty diagrams or sideways scroll on phones.
+# The labs job runs every practice notebook on Spark + Delta Lake.
 # Runs every day, on every push/PR, and before each deploy.
 name: Self-test
 on:
@@ -20,3 +21,18 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
       - run: (python3 -m http.server 8000 &) && sleep 1 && npm test
+  labs:
+    # Runs every practice notebook on real Spark + Delta Lake (Databricks-only cells are skipped).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip, cache-dependency-path: tests/requirements-labs.txt }
+      - uses: actions/cache@v4             # keep the Delta jar, so a Maven hiccup can't fail the test
+        with:
+          path: ~/.ivy2.5.2
+          key: ivy-${{ hashFiles('tests/requirements-labs.txt') }}
+      - run: pip install -r tests/requirements-labs.txt
+      - run: python tests/labs.py
