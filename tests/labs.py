@@ -9,7 +9,7 @@ here. Everything else runs exactly as written, with three local stand-ins:
 the catalog is spark_catalog, file paths go to a temp folder, and Auto Loader
 ("cloudFiles") is read with the plain JSON file source.
 """
-import os, re, sys, glob, shutil, tempfile, traceback
+import os, re, sys, time, glob, shutil, tempfile, traceback
 
 MARK = "LAB: databricks-only"
 
@@ -94,7 +94,15 @@ def main():
     os.environ.setdefault("MLFLOW_ALLOW_FILE_STORE", "true")
     os.environ.setdefault("MLFLOW_DISABLE_TELEMETRY", "true")
     os.environ.setdefault("DO_NOT_TRACK", "true")
-    spark = session(tmp)
+    for attempt in range(1, 4):                     # the Delta jar comes from Maven Central, which can hiccup
+        try:
+            spark = session(tmp)
+            break
+        except Exception as e:
+            if attempt == 3:
+                raise
+            print(f"Spark did not start (attempt {attempt}): {str(e)[:120]}. Retrying in {20 * attempt} s")
+            time.sleep(20 * attempt)
     spark.sparkContext.setLogLevel("ERROR")
     results = []
     for p in paths:
